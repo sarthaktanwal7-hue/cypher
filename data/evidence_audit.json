@@ -1,0 +1,428 @@
+{
+  "checked": 42,
+  "flagged": 0,
+  "urls_checked": 24,
+  "live_quote_checks_skipped": 0,
+  "decisions": [
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 43,
+      "title": "PEP 634 accepted for implementation",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/issues/86294#issuecomment-1093888287",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 44,
+      "title": "Ellipsis is not a literal pattern",
+      "status": "rejected",
+      "source_url": "https://github.com/python/cpython/pull/22917#issuecomment-777805850",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 45,
+      "title": "PEP 634 implementation merged for the next alpha",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/pull/22917#issuecomment-786936898",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 46,
+      "title": "Match patterns get their own explicit AST nodes",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/issues/88058#issuecomment-1093911549",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 47,
+      "title": "No decorator-level flag to suppress __match_args__",
+      "status": "superseded",
+      "source_url": "https://github.com/python/cpython/issues/87930#issuecomment-1093909823",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 48,
+      "title": "No per-field switch for dataclass __match_args__",
+      "status": "rejected",
+      "source_url": "https://github.com/python/cpython/issues/87930#issuecomment-1093909843",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 49,
+      "title": "dataclass gains a match_args=False flag",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/issues/87930#issuecomment-1093909845",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 50,
+      "title": "__match_args__ is not tied to __init__ generation",
+      "status": "rejected",
+      "source_url": "https://github.com/python/cpython/issues/87930#issuecomment-1093909856",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 51,
+      "title": "Duplicate literal keys raise SyntaxError, not ValueError",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/pull/27131",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 52,
+      "title": "Mapping patterns use _PyObject_GetMethod",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/pull/28043#issuecomment-907825903",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "cpython-match",
+      "decision_id": 53,
+      "title": "Jump-table optimization for match-case is still undecided",
+      "status": "unresolved",
+      "source_url": "https://github.com/python/cpython/issues/88449#issuecomment-1093917404",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-2733b2",
+      "decision_id": 17,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966#issuecomment-170710312",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-2733b2",
+      "decision_id": 18,
+      "title": "Use system trust stores by default",
+      "status": "deferred",
+      "source_url": "https://github.com/psf/requests/issues/2966#issuecomment-171121183",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-2733b2",
+      "decision_id": 19,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-2733b2",
+      "decision_id": 20,
+      "title": "Avoid reloading root certificates to improve concurrent performance",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094774670",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-2733b2",
+      "decision_id": 21,
+      "title": "Rename default context to alleviate modification issues",
+      "status": "accepted",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094840318",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-cb7d39",
+      "decision_id": 29,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966#issuecomment-170710312",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-cb7d39",
+      "decision_id": 30,
+      "title": "Use system trust stores by default",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-cb7d39",
+      "decision_id": 31,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-cb7d39",
+      "decision_id": 32,
+      "title": "Avoid reloading root certificates to improve concurrent performance",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094774670",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-cb7d39",
+      "decision_id": 33,
+      "title": "Rename default context to alleviate modification issues",
+      "status": "accepted",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094840318",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-ed8cd7",
+      "decision_id": 12,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966#issuecomment-170710312",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-ed8cd7",
+      "decision_id": 13,
+      "title": "Use system trust stores by default",
+      "status": "deferred",
+      "source_url": "https://github.com/psf/requests/issues/2966#issuecomment-171121183",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-ed8cd7",
+      "decision_id": 14,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-ed8cd7",
+      "decision_id": 15,
+      "title": "Avoid reloading root certificates to improve concurrent performance",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094774670",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-ed8cd7",
+      "decision_id": 16,
+      "title": "Rename default context",
+      "status": "accepted",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094840318",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 22,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966#issuecomment-170710312",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 23,
+      "title": "Use system trust stores by default",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 24,
+      "title": "Consider using system trust stores by default in 3.0.0",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/2966",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 25,
+      "title": "Avoid reloading root certificates to improve concurrent performance",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094774670",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 26,
+      "title": "Rename default context to alleviate modification issues",
+      "status": "accepted",
+      "source_url": "https://github.com/psf/requests/pull/6667#issuecomment-2094840318",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 27,
+      "title": "Allow validation with SHA1 root signature",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/issues/3859#issuecomment-311275977",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "psf-requests-fe5116",
+      "decision_id": 28,
+      "title": "Update floors for certifi and urllib3",
+      "status": "unresolved",
+      "source_url": "https://github.com/psf/requests/pull/7189",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-0009dc",
+      "decision_id": 39,
+      "title": "Rejection of dictionary union operator",
+      "status": "rejected",
+      "source_url": "https://github.com/python/cpython/issues/80325#issuecomment-1093816828",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-0009dc",
+      "decision_id": 40,
+      "title": "Update MappingProxyType with PEP-584's operators",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/issues/80325#issuecomment-1093816890",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-0009dc",
+      "decision_id": 41,
+      "title": "Decision on using copy/update methods for dict subclasses",
+      "status": "unresolved",
+      "source_url": "https://github.com/python/cpython/pull/12088#issuecomment-582620322",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-0009dc",
+      "decision_id": 42,
+      "title": "Implement union operators in MutableMapping",
+      "status": "unresolved",
+      "source_url": "https://github.com/python/cpython/issues/99327#issuecomment-1310488337",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-517be7",
+      "decision_id": 34,
+      "title": "Rejection of dictionary union operator",
+      "status": "rejected",
+      "source_url": "https://github.com/python/cpython/issues/80325#issuecomment-1093816832",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-517be7",
+      "decision_id": 35,
+      "title": "Dictionary union operator implementation",
+      "status": "unresolved",
+      "source_url": "https://github.com/python/cpython/issues/80325#issuecomment-1093816842",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-517be7",
+      "decision_id": 36,
+      "title": "Update MappingProxyType with PEP-584's operators",
+      "status": "accepted",
+      "source_url": "https://github.com/python/cpython/issues/80325#issuecomment-1093816890",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-517be7",
+      "decision_id": 37,
+      "title": "Decision on using copy/update methods for dict subclasses",
+      "status": "unresolved",
+      "source_url": "https://github.com/python/cpython/pull/12088#issuecomment-582620322",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    },
+    {
+      "analysis_id": "python-cpython-517be7",
+      "decision_id": 38,
+      "title": "Implement union operators in MutableMapping",
+      "status": "unresolved",
+      "source_url": "https://github.com/python/cpython/issues/99327#issuecomment-1310488337",
+      "ok": true,
+      "flags": [],
+      "notes": []
+    }
+  ]
+}

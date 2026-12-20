@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.DS_Store
+data/cypher.db
+data/cypher.db-*
+data/cache.db
+data/cache.db-*
+.freebuff/

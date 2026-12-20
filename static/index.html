@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101827" />
+    <meta
+      name="description"
+      content="Cypher turns public GitHub discussions into evidence-backed decision intelligence. Paste a repository, run a blind local AI analysis, and explore what the project decided."
+    />
+    <title>Cypher · Decision intelligence for open source</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app">Skip to content</a>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="/" data-link aria-label="Cypher home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+              <path d="M16 2.6 27.6 9.3v13.4L16 29.4 4.4 22.7V9.3L16 2.6Z" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M21.3 11.2a7.2 7.2 0 1 0 0 9.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-word">Cypher</span>
+        </a>
+        <div class="topbar-right">
+          <span class="top-pill"><span class="live-dot"></span> Local AI · Read-only GitHub</span>
+          <a class="top-link" href="/#how" data-link>How it works</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="app" tabindex="-1">
+      <div class="wrap boot-state" aria-label="Loading Cypher">
+        <div class="spinner"></div>
+        <p>Opening Cypher…</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <p><strong>Cypher</strong> · Decision intelligence for open source.</p>
+        <p>Local Ollama AI · No cloud fallback · No embeddings · Evidence links open on GitHub.</p>
+      </div>
+    </footer>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
