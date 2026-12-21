@@ -21,6 +21,7 @@
     shield: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z", "m9 12 2 2 4-4"],
     check: ["m5 12 4 4L19 6"],
     x: ["M18 6 6 18", "m6 6 12 12"],
+    menu: ["M4 7h16", "M4 12h16", "M4 17h16"],
     alert: ["M12 3 2.5 20h19L12 3Z", "M12 9v4", "M12 17h.01"],
     code: ["m8 6-6 6 6 6", "m16 6 6 6-6 6", "m14 4-4 16"],
     users: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z", "M22 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
@@ -45,6 +46,7 @@
   let pollTimer = null;
   let configCache = null;
   let analysisCache = null;
+  let currentUser = null;
 
   function appendChildren(node, children) {
     (Array.isArray(children) ? children : [children]).forEach(function (child) {
@@ -149,6 +151,14 @@
     }
     let body = null;
     try { body = await response.json(); } catch (error) { body = null; }
+    if (response.status === 401 && path.indexOf("/api/auth/") !== 0) {
+      currentUser = null;
+      updateAuthSlot();
+      const here = window.location.pathname + window.location.search;
+      const target = "/login" + (here && here !== "/" ? "?next=" + encodeURIComponent(here) : "");
+      window.history.replaceState({}, "", target);
+      renderAuth("login", here);
+    }
     if (!response.ok) {
       const detail = body && body.detail;
       const message = typeof detail === "string" ? detail : (Array.isArray(detail) && detail[0] && detail[0].msg) || "The request failed.";
@@ -217,6 +227,204 @@
   function clearPolling() {
     if (pollTimer) window.clearTimeout(pollTimer);
     pollTimer = null;
+  }
+
+  /* ------------------------------ Accounts ------------------------------ */
+
+  function safeNext(next) {
+    if (!next || next.charAt(0) !== "/" || next.charAt(1) === "/") return "/";
+    if (next.indexOf("/login") === 0 || next.indexOf("/signup") === 0) return "/";
+    return next;
+  }
+
+  function logoutUser() {
+    api("/api/auth/logout", { method: "POST" }).catch(function () { /* session is cleared locally */ }).then(function () {
+      currentUser = null;
+      updateAuthSlot();
+      closeMobileMenu();
+      navigate("/login");
+    });
+  }
+
+  function updateMobileAuth() {
+    const box = document.getElementById("mobile-auth");
+    if (!box) return;
+    if (currentUser) {
+      const logout = el("button", { className: "btn btn-ghost-light btn-block", type: "button" }, [
+        icon("lock"), el("span", { text: "Log out" })
+      ]);
+      logout.addEventListener("click", logoutUser);
+      box.replaceChildren(
+        el("span", { className: "mobile-menu-email", text: currentUser.email }),
+        logout
+      );
+    } else {
+      box.replaceChildren(
+        el("a", { className: "btn btn-ghost-light btn-block", href: "/login", "data-link": true, text: "Log in" }),
+        el("a", { className: "btn btn-light btn-block", href: "/signup", "data-link": true, text: "Sign up" })
+      );
+    }
+  }
+
+  function updateAuthSlot() {
+    updateMobileAuth();
+    const slot = document.getElementById("auth-slot");
+    if (!slot) return;
+    if (currentUser) {
+      const logout = el("button", { className: "top-link top-logout", type: "button", text: "Log out" });
+      logout.addEventListener("click", logoutUser);
+      slot.replaceChildren(
+        el("span", { className: "auth-email", title: currentUser.email, text: currentUser.email }),
+        logout
+      );
+    } else {
+      slot.replaceChildren(
+        el("a", { className: "top-link", href: "/login", "data-link": true, text: "Log in" }),
+        el("a", { className: "btn btn-small btn-light auth-signup", href: "/signup", "data-link": true, text: "Sign up" })
+      );
+    }
+  }
+
+  function openMobileMenu() {
+    const menu = document.getElementById("mobile-menu");
+    const toggle = document.getElementById("menu-toggle");
+    if (!menu) return;
+    menu.hidden = false;
+    menu.classList.add("is-open");
+    document.body.classList.add("menu-open");
+    if (toggle) toggle.setAttribute("aria-expanded", "true");
+  }
+
+  function closeMobileMenu() {
+    const menu = document.getElementById("mobile-menu");
+    const toggle = document.getElementById("menu-toggle");
+    if (!menu) return;
+    menu.classList.remove("is-open");
+    menu.hidden = true;
+    document.body.classList.remove("menu-open");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+  }
+
+  function setupMobileMenu() {
+    const toggle = document.getElementById("menu-toggle");
+    const close = document.getElementById("menu-close");
+    const menu = document.getElementById("mobile-menu");
+    if (!toggle || !menu) return;
+    toggle.replaceChildren(icon("menu"));
+    if (close) {
+      close.replaceChildren(icon("x"));
+      close.addEventListener("click", closeMobileMenu);
+    }
+    toggle.addEventListener("click", function () {
+      if (menu.hidden) openMobileMenu(); else closeMobileMenu();
+    });
+    menu.addEventListener("click", function (event) {
+      if (event.target.closest("a")) closeMobileMenu();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") closeMobileMenu();
+    });
+  }
+
+  function renderAuth(mode, next) {
+    viewToken += 1;
+    clearPolling();
+    analysisCache = null;
+    const signupMode = mode === "signup";
+    setTitle(signupMode ? "Sign up" : "Log in");
+
+    const emailInput = el("input", {
+      id: "auth-email", name: "email", type: "email", autocomplete: "email", inputmode: "email",
+      placeholder: "you@example.com", required: true, "aria-label": "Email address"
+    });
+    const passwordInput = el("input", {
+      id: "auth-password", name: "password", type: "password",
+      autocomplete: signupMode ? "new-password" : "current-password",
+      placeholder: signupMode ? "At least 8 characters" : "Your password", required: true, "aria-label": "Password"
+    });
+    const errorBox = el("div", { className: "form-error", id: "auth-error", role: "alert", hidden: true });
+    const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
+      icon(signupMode ? "check" : "lock"), el("span", { text: signupMode ? "Create account" : "Log in" })
+    ]);
+
+    const form = el("form", { className: "auth-form", id: "auth-form", novalidate: true }, [
+      el("div", { className: "field" }, [
+        el("label", { className: "field-label", for: "auth-email", text: "Email" }), emailInput
+      ]),
+      el("div", { className: "field" }, [
+        el("label", { className: "field-label", for: "auth-password", text: "Password" }), passwordInput
+      ]),
+      errorBox,
+      el("div", { className: "analyze-foot" }, [
+        submit,
+        signupMode
+          ? el("p", { className: "micro-note", text: "Use a valid email and a password of at least 8 characters." })
+          : el("p", { className: "micro-note", text: "Sign in with the email and password you used at sign-up." })
+      ])
+    ]);
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      errorBox.hidden = true;
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      if (!email || email.indexOf("@") < 1 || email.indexOf(".") < 0) {
+        errorBox.textContent = "Enter a valid email address.";
+        errorBox.hidden = false;
+        emailInput.focus();
+        return;
+      }
+      if (!password) {
+        errorBox.textContent = "Enter your password.";
+        errorBox.hidden = false;
+        passwordInput.focus();
+        return;
+      }
+      if (signupMode && password.length < 8) {
+        errorBox.textContent = "The password must be at least 8 characters.";
+        errorBox.hidden = false;
+        passwordInput.focus();
+        return;
+      }
+      submit.disabled = true;
+      submit.replaceChildren(icon("refresh", "spin"), el("span", { text: signupMode ? "Creating account…" : "Logging in…" }));
+      try {
+        const result = await api(signupMode ? "/api/auth/signup" : "/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ email: email, password: password })
+        });
+        currentUser = result.user;
+        updateAuthSlot();
+        navigate(safeNext(next));
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.hidden = false;
+        submit.disabled = false;
+        submit.replaceChildren(icon(signupMode ? "check" : "lock"), el("span", { text: signupMode ? "Create account" : "Log in" }));
+        passwordInput.focus();
+      }
+    });
+
+    const keepNext = next && next !== "/" && next.charAt(0) === "/" && next.charAt(1) !== "/";
+    const switchHref = (signupMode ? "/login" : "/signup") + (keepNext ? "?next=" + encodeURIComponent(next) : "");
+    const card = el("div", { className: "auth-card" }, [
+      el("span", { className: "card-step", text: signupMode ? "Create an account" : "Welcome back" }),
+      el("h1", { text: signupMode ? "Sign up with email" : "Log in to Cypher" }),
+      el("p", { className: "auth-lede", text: signupMode
+        ? "Use your email to save analyses and return to them later."
+        : "Enter your email and password to open your Cypher workspace." }),
+      form,
+      el("p", { className: "auth-switch" }, [
+        signupMode ? "Already have an account? " : "New to Cypher? ",
+        el("a", { href: switchHref, "data-link": true, text: signupMode ? "Log in" : "Create an account" })
+      ])
+    ]);
+
+    app.replaceChildren(el("section", { className: "auth-page" }, [
+      el("div", { className: "wrap auth-wrap" }, [card])
+    ]));
+    window.scrollTo(0, 0);
+    window.setTimeout(function () { if (emailInput.isConnected) emailInput.focus(); }, 40);
   }
 
   /* ------------------------------ Home ------------------------------ */
@@ -383,22 +591,67 @@
       }
     });
 
-    const hero = el("section", { className: "home-hero" }, [
-      el("div", { className: "wrap hero-grid" }, [
-        el("div", { className: "hero-copy" }, [
-          el("p", { className: "hero-kicker" }, [el("span", { className: "live-dot" }), "Decision intelligence for open source"]),
-          el("h1", null, ["Paste a repo.", el("br"), el("em", { text: "See how it decided." })]),
-          el("p", { className: "hero-lede", text: "Cypher reads real GitHub discussions with a local model, recovers decisions from the text alone, and attaches every ruling to exact evidence." }),
-          el("div", { className: "hero-points" }, [
-            el("span", null, [icon("check"), "Exact quotes"]),
-            el("span", null, [icon("check"), "Blind runs, sealed with SHA-256"]),
-            el("span", null, [icon("check"), "No embeddings"]),
-            el("span", null, [icon("check"), "Code-line anchors"])
-          ])
-        ]),
-        form
+    const heroVideo = el("video", {
+      className: "hero-video", autoplay: true, muted: true, loop: true, playsinline: true,
+      preload: "auto", "aria-hidden": "true", tabindex: "-1"
+    });
+    heroVideo.muted = true;
+    heroVideo.defaultMuted = true;
+    heroVideo.setAttribute("playsinline", "");
+    heroVideo.src = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261218_054815_a00891fb-e58e-427e-a1bd-97790a8a22f9.mp4";
+
+    const heroGlow = el("div", { className: "hero-glow", "aria-hidden": "true" });
+    heroGlow.innerHTML =
+      '<svg viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs>' +
+      '<radialGradient id="cypherHeroGlow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.55"/>' +
+      '<stop offset="50%" stop-color="#0d9488" stop-opacity="0.28"/>' +
+      '<stop offset="100%" stop-color="#064e3b" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<filter id="cypherHeroBlur" x="-50%" y="-50%" width="200%" height="200%">' +
+      '<feGaussianBlur stdDeviation="25"/>' +
+      '</filter>' +
+      '</defs>' +
+      '<ellipse cx="600" cy="210" rx="520" ry="170" fill="url(#cypherHeroGlow)" filter="url(#cypherHeroBlur)"/>' +
+      '</svg>';
+
+    const heroGridLines = el("div", { className: "hero-grid-lines", "aria-hidden": "true" }, [
+      el("span"), el("span"), el("span")
+    ]);
+
+    const glassCard = el("div", { className: "glass-card" }, [
+      el("span", { className: "glass-tag", text: "[ 2026 ]" }),
+      el("h2", { className: "glass-title" }, ["Built for ", el("em", { text: "Industry" }), " Decisions"]),
+      el("p", { className: "glass-copy", text: "Blind local AI reads public threads and attaches every ruling to exact GitHub evidence." })
+    ]);
+
+    const heroCta = el("button", { className: "hero-cta", type: "button" }, [
+      el("span", { text: "Get Started" }), icon("right")
+    ]);
+    heroCta.addEventListener("click", function () {
+      const target = document.getElementById("analyze");
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    const hero = el("section", { className: "home-cinematic", "aria-label": "Cypher overview" }, [
+      heroVideo,
+      heroGlow,
+      heroGridLines,
+      el("div", { className: "wrap hero-stage" }, [
+        el("div", { className: "hero-stage-copy" }, [
+          glassCard,
+          el("p", { className: "hero-eyebrow", text: "Evidence-backed decision intelligence" }),
+          el("h1", { className: "hero-title" }, [
+            "SEE HOW IT", el("br"), "DECIDED", el("span", { className: "hero-title-dot", text: "." })
+          ]),
+          el("p", { className: "hero-sub", text: "Cypher reads real GitHub discussions with a local model, recovers decisions from the text alone, and attaches every ruling to exact evidence." }),
+          heroCta
+        ])
       ])
     ]);
+
+    const analyzeSection = el("section", { className: "analyze-section", id: "analyze" }, [form]);
 
     const featureGrid = el("div", { className: "feature-grid" }, FEATURES.map(function (feature) {
       return el("article", { className: "feature-card" }, [
@@ -435,6 +688,7 @@
     app.replaceChildren(
       hero,
       el("div", { className: "wrap home-body" }, [
+        analyzeSection,
         el("section", { className: "features-section" }, [
           sectionHead("Core capabilities", "Read a project’s memory, not just its code."),
           featureGrid
@@ -1509,8 +1763,31 @@
     window.clearTimeout(pollTimer);
     pollTimer = null;
     const firstRoute = !splashChecked;
-    splashChecked = true;
     const path = window.location.pathname;
+    const nextParam = new URLSearchParams(window.location.search).get("next") || "";
+
+    // The intro splash runs once per session before the first screen, including the login page.
+    if (firstRoute) {
+      splashChecked = true;
+      showSplashIfNeeded();
+    }
+
+    if (path === "/login" || path === "/signup") {
+      if (currentUser) {
+        navigate(safeNext(nextParam));
+        return;
+      }
+      renderAuth(path === "/signup" ? "signup" : "login", nextParam);
+      return;
+    }
+
+    if (!currentUser) {
+      const here = path + window.location.search;
+      window.history.replaceState({}, "", "/login" + (here !== "/" ? "?next=" + encodeURIComponent(here) : ""));
+      renderAuth("login", here);
+      return;
+    }
+
     const detail = /^\/a\/([^/]+)\/decision\/(\d+)\/?$/.exec(path);
     if (detail) {
       renderDetail(decodeURIComponent(detail[1]), detail[2]);
@@ -1521,12 +1798,12 @@
       renderAnalysis(decodeURIComponent(analysis[1]));
       return;
     }
-    if (firstRoute) showSplashIfNeeded();
+    const heroHash = window.location.hash;
     renderHome();
-    if (window.location.hash === "#how") {
+    if (heroHash === "#how" || heroHash === "#analyze") {
       window.setTimeout(function () {
-        const how = document.getElementById("how");
-        if (how) how.scrollIntoView();
+        const target = document.getElementById(heroHash.slice(1));
+        if (target) target.scrollIntoView();
       }, 60);
     }
   }
@@ -1546,6 +1823,15 @@
     window.scrollTo(0, 0);
   });
 
-  // Start both lists filled with nothing on load; values written here keep older browsers consistent.
-  route();
+  // Resolve the session before the first route so the app never flashes protected pages.
+  setupMobileMenu();
+  updateAuthSlot();
+  api("/api/auth/me").then(function (data) {
+    currentUser = (data && data.user) || null;
+  }).catch(function () {
+    currentUser = null;
+  }).then(function () {
+    updateAuthSlot();
+    route();
+  });
 })();

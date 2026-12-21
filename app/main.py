@@ -6,11 +6,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from app import auth
 from app import cypher_db as db
 from app import cypher_engine as engine
 from app.extractor import OllamaConfig, available_models
@@ -52,6 +53,34 @@ class RadarRequest(BaseModel):
     pr_number: Optional[int] = None
 
 
+class SignupRequest(BaseModel):
+    email: str
+    password: str
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+def _require_user(request: Request) -> dict:
+    user = auth.user_for_token(request.cookies.get(auth.COOKIE_NAME))
+    if not user:
+        raise HTTPException(status_code=401, detail="Log in to continue.")
+    return user
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    response.set_cookie(
+        key=auth.COOKIE_NAME,
+        value=token,
+        max_age=auth.session_max_age(),
+        httponly=True,
+        samesite="lax",
+        path="/",
+    )
+
+
 def _clean_date(value: Optional[str], label: str) -> Optional[str]:
     value = (value or "").strip()
     if not value:
@@ -90,13 +119,51 @@ def api_config():
     )
 
 
+@app.post("/api/auth/signup", status_code=201)
+def api_signup(payload: SignupRequest):
+    try:
+        user = auth.signup(payload.email, payload.password)
+    except auth.AuthError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message)
+    result = JSONResponse({"user": user}, status_code=201)
+    _set_session_cookie(result, auth.create_session(user["id"]))
+    return result
+
+
+@app.post("/api/auth/login")
+def api_login(payload: LoginRequest):
+    try:
+        user = auth.login(payload.email, payload.password)
+    except auth.AuthError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message)
+    result = JSONResponse({"user": user})
+    _set_session_cookie(result, auth.create_session(user["id"]))
+    return result
+
+
+@app.post("/api/auth/logout")
+def api_logout(request: Request):
+    auth.delete_session(request.cookies.get(auth.COOKIE_NAME))
+    result = JSONResponse({"ok": True})
+    result.delete_cookie(auth.COOKIE_NAME, path="/")
+    return result
+
+
+@app.get("/api/auth/me")
+def api_me(request: Request):
+    user = auth.user_for_token(request.cookies.get(auth.COOKIE_NAME))
+    return JSONResponse({"user": user})
+
+
 @app.get("/api/analyses")
-def api_analyses():
+def api_analyses(request: Request):
+    _require_user(request)
     return JSONResponse({"analyses": db.list_analyses(10)})
 
 
 @app.post("/api/analyze", status_code=202)
-def api_analyze(payload: AnalyzeRequest):
+def api_analyze(payload: AnalyzeRequest, request: Request):
+    _require_user(request)
     try:
         repo, repo_url = engine.parse_repo_input(payload.repo_url)
     except engine.AnalysisError as exc:
@@ -119,7 +186,8 @@ def api_analyze(payload: AnalyzeRequest):
 
 
 @app.get("/api/analyses/{analysis_id}/status")
-def api_status(analysis_id: str):
+def api_status(analysis_id: str, request: Request):
+    _require_user(request)
     analysis = _require_analysis(analysis_id)
     return JSONResponse(
         {
@@ -134,12 +202,14 @@ def api_status(analysis_id: str):
 
 
 @app.get("/api/analyses/{analysis_id}")
-def api_analysis(analysis_id: str):
+def api_analysis(analysis_id: str, request: Request):
+    _require_user(request)
     return JSONResponse(_require_analysis(analysis_id))
 
 
 @app.post("/api/analyses/{analysis_id}/replay", status_code=202)
-def api_replay(analysis_id: str):
+def api_replay(analysis_id: str, request: Request):
+    _require_user(request)
     parent = _require_analysis(analysis_id)
     if parent.get("status") != "complete":
         raise HTTPException(status_code=409, detail="Only a finished analysis can be replayed.")
@@ -176,7 +246,8 @@ def api_replay(analysis_id: str):
 
 
 @app.get("/api/analyses/{analysis_id}/seal")
-def api_seal(analysis_id: str):
+def api_seal(analysis_id: str, request: Request):
+    _require_user(request)
     _require_analysis(analysis_id)
     result = db.verify_seal(analysis_id)
     if not result:
@@ -187,9 +258,11 @@ def api_seal(analysis_id: str):
 @app.get("/api/analyses/{analysis_id}/decisions")
 def api_decisions(
     analysis_id: str,
+    request: Request,
     status: str = Query("all"),
     q: str = Query(""),
 ):
+    _require_user(request)
     _require_analysis(analysis_id)
     status = status.lower().strip()
     if status not in ("all",) + engine.STATUSES:
@@ -199,7 +272,8 @@ def api_decisions(
 
 
 @app.get("/api/analyses/{analysis_id}/decisions/{decision_id}")
-def api_decision(analysis_id: str, decision_id: int):
+def api_decision(analysis_id: str, decision_id: int, request: Request):
+    _require_user(request)
     _require_analysis(analysis_id)
     item = db.get_decision(analysis_id, decision_id)
     if not item:
@@ -208,7 +282,8 @@ def api_decision(analysis_id: str, decision_id: int):
 
 
 @app.get("/api/analyses/{analysis_id}/contributors")
-def api_contributors(analysis_id: str):
+def api_contributors(analysis_id: str, request: Request):
+    _require_user(request)
     _require_analysis(analysis_id)
     people = db.get_contributors(analysis_id)
     return JSONResponse({"contributors": people, "count": len(people)})
@@ -217,12 +292,14 @@ def api_contributors(analysis_id: str):
 @app.get("/api/analyses/{analysis_id}/activity")
 def api_activity(
     analysis_id: str,
+    request: Request,
     kind: str = Query("all"),
     q: str = Query(""),
     order: str = Query("desc"),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ):
+    _require_user(request)
     _require_analysis(analysis_id)
     if kind not in ("all", "issue", "pull_request"):
         raise HTTPException(status_code=400, detail="Unknown activity kind")
@@ -233,7 +310,8 @@ def api_activity(
 
 
 @app.post("/api/analyses/{analysis_id}/radar")
-def api_radar(analysis_id: str, payload: RadarRequest):
+def api_radar(analysis_id: str, payload: RadarRequest, request: Request):
+    _require_user(request)
     _require_analysis(analysis_id)
     try:
         result = engine.run_radar(analysis_id, payload.title[:200], payload.body[:6000], payload.pr_number)
@@ -244,6 +322,16 @@ def api_radar(analysis_id: str, payload: RadarRequest):
 
 @app.get("/")
 def page_index() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/login")
+def page_login() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/signup")
+def page_signup() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 

@@ -21,9 +21,19 @@ Start Cypher:
 ./start.sh
 ```
 
-Open **http://localhost:8000**.
+Open **http://localhost:8000**. Create an account with your email, then log in to use the workspace.
 
 `start.sh` creates `.venv`, installs `fastapi` and `uvicorn`, builds `data/cypher.db` from the bundled seed, and starts the server. Use another port with `APP_PORT=8080 ./start.sh`. `start.sh` loads `.env` if the file exists.
+
+## Email accounts
+
+Cypher uses email and password accounts. Open **/signup** to create an account or **/login** to sign in. Accounts and sessions are stored in `data/cypher.db`.
+
+- Emails are trimmed and lowercased before storage.
+- Passwords need at least 8 characters and are stored as salted PBKDF2-HMAC-SHA256 hashes. Plain passwords are never stored.
+- The session uses an `HttpOnly`, `SameSite=Lax` cookie that lasts 30 days. Logging out deletes the session on the server and in the browser.
+- The app pages and analysis API need a logged-in session. `/api/config` and the auth endpoints stay public.
+- This version does not send email. There is no password reset or email verification yet.
 
 The bundled demo is ready at **http://localhost:8000/a/cpython-match**.
 
@@ -95,7 +105,7 @@ Each completed run stores a canonical JSON record with the repo, topic, dates, m
 
 These items were discussed but are not implemented, so Cypher stays clear about its claims:
 
-- **GitHub login / OAuth.** Cypher reads public repositories without sign-in. Private repositories are not supported without a server-side token.
+- **GitHub login / OAuth.** Cypher reads public repositories without GitHub sign-in. Accounts use email and password. Private repositories are not supported without a server-side token.
 - **Full ground-truth blind scoring.** The app seals and verifies blind runs and supports replay, but arbitrary repositories have no hidden maintainer answer set to score against.
 - **Rename tracking.**
 - **Support/opposition attribution** (for example, “who argued for or against”). Only evidence authors and participation counts are shown.
@@ -154,6 +164,7 @@ For public repos without a token, GitHub allows 60 core requests and 10 search r
 
 ```text
 app/main.py                  FastAPI routes and page server
+app/auth.py                  Email sign-up, login, password hashing, sessions
 app/cypher_db.py             SQLite schema, queries, seal verification
 app/cypher_engine.py         GitHub fetch, analysis job, evidence gates, seal, replay, radar
 app/extractor.py             Local Ollama client, blind prompt, quote verification
@@ -172,6 +183,10 @@ start.sh                     One-command start
 | Route | Purpose |
 | --- | --- |
 | `GET /api/config` | Local Ollama status, model, and prompt version. |
+| `POST /api/auth/signup` | Create an email account and start a session. |
+| `POST /api/auth/login` | Log in with email and password. |
+| `POST /api/auth/logout` | End the current session. |
+| `GET /api/auth/me` | Return the current user, or `null`. |
 | `GET /api/analyses` | Recent completed analyses. |
 | `POST /api/analyze` | Start a live analysis from `repo_url`, `topic`, dates, and `max_threads`. |
 | `GET /api/analyses/{id}/status` | Job status, stage, and progress. |
