@@ -176,20 +176,26 @@ def _search_candidates(repo: str, topic: str, date_from: Optional[str], date_to:
         if " " in clean_topic:
             queries.append(("repo:%s %s %s" % (repo, clean_topic, date_q)).strip())
     seen: Dict[int, Dict[str, Any]] = {}
+    # GitHub now requires each search to name a result type. Search issues and
+    # pull requests in separate calls, then merge the results.
     for query in queries:
-        data = github_get("/search/issues", {"q": query, "sort": "comments", "order": "desc", "per_page": 30})
-        for item in data.get("items") or []:
-            number = item.get("number")
-            if not number:
-                continue
-            kind = "pull_request" if "pull_request" in item else "issue"
-            seen[number] = {
-                "number": number,
-                "kind": kind,
-                "title": item.get("title") or "",
-                "comments": item.get("comments") or 0,
-                "created_at": item.get("created_at") or "",
-            }
+        for kind_q in ("is:issue", "is:pull-request"):
+            data = github_get(
+                "/search/issues",
+                {"q": (query + " " + kind_q).strip(), "sort": "comments", "order": "desc", "per_page": 30},
+            )
+            for item in data.get("items") or []:
+                number = item.get("number")
+                if not number:
+                    continue
+                kind = "pull_request" if kind_q == "is:pull-request" else "issue"
+                seen[number] = {
+                    "number": number,
+                    "kind": kind,
+                    "title": item.get("title") or "",
+                    "comments": item.get("comments") or 0,
+                    "created_at": item.get("created_at") or "",
+                }
         if seen:
             break
     return sorted(seen.values(), key=lambda c: (-c["comments"], c["created_at"] and -int(c["created_at"][:4])))
