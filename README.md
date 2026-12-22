@@ -25,6 +25,20 @@ Open **http://localhost:8000**. Create an account with your email, then log in t
 
 `start.sh` creates `.venv`, installs `fastapi` and `uvicorn`, builds `data/cypher.db` from the bundled seed, and starts the server. Use another port with `APP_PORT=8080 ./start.sh`. `start.sh` loads `.env` if the file exists.
 
+## Deploy on Render
+
+`render.yaml` defines a free Render web service for this repository. Create a Render account, connect the GitHub repo, and choose **New + Blueprint**. Render runs `pip install -r requirements.txt` and then:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+Notes for the hosted copy:
+
+- Live analysis uses a local Ollama model at `127.0.0.1:11434`. A cloud host has no Ollama, so live analysis and replay are off there. The bundled demo at `/a/cpython-match`, email accounts, dashboards, and the Evidence Ledger still work.
+- Render's free plan has an ephemeral filesystem. `data/cypher.db` is rebuilt from the seed on each restart, so accounts and saved runs do not survive a restart or redeploy. Add a persistent disk or a managed database with `CYPHER_DB` set to keep data.
+- Set `GITHUB_TOKEN` as an environment variable on Render to raise the GitHub rate limit for radar PR lookups.
+
 ## Email accounts
 
 Cypher uses email and password accounts. Open **/signup** to create an account or **/login** to sign in. Accounts and sessions are stored in `data/cypher.db`.
