@@ -176,6 +176,16 @@ body.menu-open { overflow: hidden; }
 .auth-form .field { margin-bottom: 14px; }
 .auth-switch { margin: 18px 0 0; color: var(--muted); font-size: 0.86rem; text-align: center; }
 .auth-switch a { font-weight: 700; }
+.auth-forgot { margin: -6px 0 12px; text-align: right; font-size: 0.82rem; }
+.auth-forgot a { font-weight: 700; }
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 46px; }
+.password-toggle { position: absolute; top: 50%; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #66707d; transform: translateY(-50%); cursor: pointer; }
+.password-toggle:hover { background: var(--accent-soft); color: var(--accent-dark); }
+.password-toggle svg { width: 18px; height: 18px; }
+.remember-row { display: inline-flex; align-items: center; gap: 9px; margin: 2px 0 14px; color: #404b5c; font-size: 0.84rem; cursor: pointer; }
+.remember-row input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.form-note { margin: 0 0 13px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--accent-soft); color: var(--accent-dark); font-size: 0.84rem; line-height: 1.45; overflow-wrap: anywhere; }
 .boot-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52vh; color: var(--muted); gap: 10px; }
 .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(17, 26, 41, 0.14); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
 .spinner.light { border-color: rgba(255, 255, 255, 0.22); border-top-color: #fff; }

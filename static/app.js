@@ -37,6 +37,8 @@
     pull: ["M6 3v12", "M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M18 9v3a4 4 0 0 1-4 4h-2"],
     info: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z", "M12 16v-4", "M12 8h.01"],
     lock: ["M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4"],
+    eye: ["M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
+    eyeOff: ["M17.94 17.94A10.4 10.4 0 0 1 12 19c-6.4 0-10-7-10-7a18.6 18.6 0 0 1 5.06-5.94", "M9.9 4.24A9.6 9.6 0 0 1 12 5c6.4 0 10 7 10 7a18.6 18.6 0 0 1-2.16 3.19", "M14.12 14.12a3 3 0 1 1-4.24-4.24", "M1 1l22 22"],
     zap: ["M13 2 3 14h9l-1 8 10-12h-9l1-8Z"],
     trend: ["m3 17 6-6 4 4 8-8", "M14 7h7v7"],
     work: ["M3 7h18v13H3z", "M8 7V4h8v3"]
@@ -326,6 +328,48 @@
     });
   }
 
+  function passwordField(opts) {
+    const input = el("input", {
+      id: opts.id, name: opts.name, type: "password",
+      autocomplete: opts.autocomplete,
+      placeholder: opts.placeholder, required: true, "aria-label": opts.label
+    });
+    const toggle = el("button", {
+      className: "password-toggle", type: "button", "aria-label": "Show password", "aria-pressed": "false", title: "Show password"
+    }, [icon("eye")]);
+    toggle.addEventListener("click", function () {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      toggle.replaceChildren(icon(show ? "eyeOff" : "eye"));
+      toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      toggle.setAttribute("aria-pressed", show ? "true" : "false");
+      toggle.title = show ? "Hide password" : "Show password";
+      input.focus();
+    });
+    return {
+      input: input,
+      field: el("div", { className: "field" }, [
+        el("label", { className: "field-label", for: opts.id, text: opts.label }),
+        el("div", { className: "password-wrap" }, [input, toggle])
+      ])
+    };
+  }
+
+  function rememberRow() {
+    const box = el("input", { id: "auth-remember", name: "remember", type: "checkbox", checked: true });
+    const row = el("label", { className: "remember-row", for: "auth-remember" }, [
+      box, el("span", { text: "Keep me signed in on this device" })
+    ]);
+    return { input: box, row: row };
+  }
+
+  function authShell(card) {
+    app.replaceChildren(el("section", { className: "auth-page" }, [
+      el("div", { className: "wrap auth-wrap" }, [card])
+    ]));
+    window.scrollTo(0, 0);
+  }
+
   function renderAuth(mode, next) {
     viewToken += 1;
     clearPolling();
@@ -337,23 +381,30 @@
       id: "auth-email", name: "email", type: "email", autocomplete: "email", inputmode: "email",
       placeholder: "you@example.com", required: true, "aria-label": "Email address"
     });
-    const passwordInput = el("input", {
-      id: "auth-password", name: "password", type: "password",
+    const passwordBox = passwordField({
+      id: "auth-password", name: "password",
       autocomplete: signupMode ? "new-password" : "current-password",
-      placeholder: signupMode ? "At least 8 characters" : "Your password", required: true, "aria-label": "Password"
+      placeholder: signupMode ? "At least 8 characters" : "Your password", label: "Password"
     });
+    const passwordInput = passwordBox.input;
+    const remember = rememberRow();
     const errorBox = el("div", { className: "form-error", id: "auth-error", role: "alert", hidden: true });
     const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
       icon(signupMode ? "check" : "lock"), el("span", { text: signupMode ? "Create account" : "Log in" })
     ]);
 
+    const keepNext = next && next !== "/" && next.charAt(0) === "/" && next.charAt(1) !== "/";
+    const forgotHref = "/forgot" + (keepNext ? "?next=" + encodeURIComponent(next) : "");
+
     const form = el("form", { className: "auth-form", id: "auth-form", novalidate: true }, [
       el("div", { className: "field" }, [
         el("label", { className: "field-label", for: "auth-email", text: "Email" }), emailInput
       ]),
-      el("div", { className: "field" }, [
-        el("label", { className: "field-label", for: "auth-password", text: "Password" }), passwordInput
+      passwordBox.field,
+      signupMode ? null : el("p", { className: "auth-forgot" }, [
+        el("a", { href: forgotHref, "data-link": true, text: "Forgot password?" })
       ]),
+      remember.row,
       errorBox,
       el("div", { className: "analyze-foot" }, [
         submit,
@@ -391,7 +442,7 @@
       try {
         const result = await api(signupMode ? "/api/auth/signup" : "/api/auth/login", {
           method: "POST",
-          body: JSON.stringify({ email: email, password: password })
+          body: JSON.stringify({ email: email, password: password, remember: remember.input.checked })
         });
         currentUser = result.user;
         updateAuthSlot();
@@ -405,7 +456,6 @@
       }
     });
 
-    const keepNext = next && next !== "/" && next.charAt(0) === "/" && next.charAt(1) !== "/";
     const switchHref = (signupMode ? "/login" : "/signup") + (keepNext ? "?next=" + encodeURIComponent(next) : "");
     const card = el("div", { className: "auth-card" }, [
       el("span", { className: "card-step", text: signupMode ? "Create an account" : "Welcome back" }),
@@ -420,11 +470,167 @@
       ])
     ]);
 
-    app.replaceChildren(el("section", { className: "auth-page" }, [
-      el("div", { className: "wrap auth-wrap" }, [card])
-    ]));
-    window.scrollTo(0, 0);
+    authShell(card);
     window.setTimeout(function () { if (emailInput.isConnected) emailInput.focus(); }, 40);
+  }
+
+  function renderForgot(next) {
+    viewToken += 1;
+    clearPolling();
+    analysisCache = null;
+    setTitle("Forgot password");
+
+    const keepNext = next && next !== "/" && next.charAt(0) === "/" && next.charAt(1) !== "/";
+    const loginHref = "/login" + (keepNext ? "?next=" + encodeURIComponent(next) : "");
+    const card = el("div", { className: "auth-card" });
+
+    function showStepOne(errorText) {
+      const emailInput = el("input", {
+        id: "forgot-email", name: "email", type: "email", autocomplete: "email", inputmode: "email",
+        placeholder: "you@example.com", required: true, "aria-label": "Email address"
+      });
+      const errorBox = el("div", { className: "form-error", role: "alert", hidden: true });
+      const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
+        icon("message"), el("span", { text: "Send reset code" })
+      ]);
+      const form = el("form", { className: "auth-form", novalidate: true }, [
+        el("div", { className: "field" }, [
+          el("label", { className: "field-label", for: "forgot-email", text: "Email" }), emailInput
+        ]),
+        errorBox,
+        el("div", { className: "analyze-foot" }, [
+          submit,
+          el("p", { className: "micro-note", text: "Enter the email you used at sign-up. We send a 6-digit code." })
+        ])
+      ]);
+      if (errorText) { errorBox.textContent = errorText; errorBox.hidden = false; }
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        errorBox.hidden = true;
+        const email = emailInput.value.trim();
+        if (!email || email.indexOf("@") < 1 || email.indexOf(".") < 0) {
+          errorBox.textContent = "Enter a valid email address.";
+          errorBox.hidden = false;
+          emailInput.focus();
+          return;
+        }
+        submit.disabled = true;
+        submit.replaceChildren(icon("refresh", "spin"), el("span", { text: "Sending…" }));
+        try {
+          const result = await api("/api/auth/forgot", { method: "POST", body: JSON.stringify({ email: email }) });
+          const canReset = result.sent || result.dev_code || result.email_configured;
+          if (canReset) showStepTwo(email, result);
+          else showStepOne(result.message || "Password reset email is not set up on this server yet.");
+        } catch (error) {
+          errorBox.textContent = error.message;
+          errorBox.hidden = false;
+          submit.disabled = false;
+          submit.replaceChildren(icon("message"), el("span", { text: "Send reset code" }));
+        }
+      });
+      card.replaceChildren(
+        el("span", { className: "card-step", text: "Reset your password" }),
+        el("h1", { text: "Forgot password?" }),
+        el("p", { className: "auth-lede", text: "Enter your email and we send a 6-digit code to reset your password." }),
+        form,
+        el("p", { className: "auth-switch" }, [
+          "Remembered it? ",
+          el("a", { href: loginHref, "data-link": true, text: "Back to log in" })
+        ])
+      );
+      window.setTimeout(function () { if (emailInput.isConnected) emailInput.focus(); }, 40);
+    }
+
+    function showStepTwo(email, info) {
+      const noticeBox = el("div", { className: "form-note", role: "status", text: info.message || "" });
+      const codeInput = el("input", {
+        id: "reset-code", name: "code", type: "text", inputmode: "numeric", autocomplete: "one-time-code",
+        maxlength: "6", placeholder: "6-digit code", required: true, "aria-label": "Reset code"
+      });
+      if (info.dev_code) codeInput.value = info.dev_code;
+      const newPass = passwordField({
+        id: "reset-password", name: "password", autocomplete: "new-password",
+        placeholder: "At least 8 characters", label: "New password"
+      });
+      const confirmPass = passwordField({
+        id: "reset-password-confirm", name: "password-confirm", autocomplete: "new-password",
+        placeholder: "Type it again", label: "Confirm new password"
+      });
+      const errorBox = el("div", { className: "form-error", role: "alert", hidden: true });
+      const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
+        icon("lock"), el("span", { text: "Reset password" })
+      ]);
+      const form = el("form", { className: "auth-form", novalidate: true }, [
+        noticeBox,
+        el("div", { className: "field" }, [
+          el("label", { className: "field-label", for: "reset-code", text: "Reset code" }), codeInput
+        ]),
+        newPass.field,
+        confirmPass.field,
+        errorBox,
+        el("div", { className: "analyze-foot" }, [
+          submit,
+          el("p", { className: "micro-note", text: "After the reset, you are signed in with the new password." })
+        ])
+      ]);
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        errorBox.hidden = true;
+        const code = codeInput.value.trim();
+        const password = newPass.input.value;
+        if (!code) {
+          errorBox.textContent = "Enter the reset code.";
+          errorBox.hidden = false;
+          codeInput.focus();
+          return;
+        }
+        if (password.length < 8) {
+          errorBox.textContent = "The password must be at least 8 characters.";
+          errorBox.hidden = false;
+          newPass.input.focus();
+          return;
+        }
+        if (password !== confirmPass.input.value) {
+          errorBox.textContent = "The two passwords do not match.";
+          errorBox.hidden = false;
+          confirmPass.input.focus();
+          return;
+        }
+        submit.disabled = true;
+        submit.replaceChildren(icon("refresh", "spin"), el("span", { text: "Resetting…" }));
+        try {
+          const result = await api("/api/auth/reset", {
+            method: "POST",
+            body: JSON.stringify({ email: email, code: code, password: password })
+          });
+          currentUser = result.user;
+          updateAuthSlot();
+          navigate(safeNext(next));
+        } catch (error) {
+          errorBox.textContent = error.message;
+          errorBox.hidden = false;
+          submit.disabled = false;
+          submit.replaceChildren(icon("lock"), el("span", { text: "Reset password" }));
+          codeInput.focus();
+        }
+      });
+      const againLink = el("a", { href: "#", text: "Send it again" });
+      againLink.addEventListener("click", function (event) { event.preventDefault(); showStepOne(); });
+      card.replaceChildren(
+        el("span", { className: "card-step", text: "Almost done" }),
+        el("h1", { text: "Choose a new password" }),
+        el("p", { className: "auth-lede", text: "Enter the code for " + email + " and pick a new password." }),
+        form,
+        el("p", { className: "auth-switch" }, ["Need a new code? ", againLink]),
+        el("p", { className: "auth-switch" }, [
+          el("a", { href: loginHref, "data-link": true, text: "Back to log in" })
+        ])
+      );
+      window.setTimeout(function () { if (codeInput.isConnected && !codeInput.value) codeInput.focus(); }, 40);
+    }
+
+    authShell(card);
+    showStepOne();
   }
 
   /* ------------------------------ Home ------------------------------ */
@@ -1770,6 +1976,15 @@
     if (firstRoute) {
       splashChecked = true;
       showSplashIfNeeded();
+    }
+
+    if (path === "/forgot") {
+      if (currentUser) {
+        navigate(safeNext(nextParam));
+        return;
+      }
+      renderForgot(nextParam);
+      return;
     }
 
     if (path === "/login" || path === "/signup") {

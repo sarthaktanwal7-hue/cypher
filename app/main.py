@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from app import auth
 from app import cypher_db as db
+from app import mailer
 from app import cypher_engine as engine
 from app.extractor import OllamaConfig, available_models
 
@@ -56,10 +57,22 @@ class RadarRequest(BaseModel):
 class SignupRequest(BaseModel):
     email: str
     password: str
+    remember: bool = True
 
 
 class LoginRequest(BaseModel):
     email: str
+    password: str
+    remember: bool = True
+
+
+class ForgotRequest(BaseModel):
+    email: str
+
+
+class ResetRequest(BaseModel):
+    email: str
+    code: str
     password: str
 
 
@@ -70,15 +83,17 @@ def _require_user(request: Request) -> dict:
     return user
 
 
-def _set_session_cookie(response: Response, token: str) -> None:
-    response.set_cookie(
+def _set_session_cookie(response: Response, token: str, remember: bool = True) -> None:
+    cookie = dict(
         key=auth.COOKIE_NAME,
         value=token,
-        max_age=auth.session_max_age(),
         httponly=True,
         samesite="lax",
         path="/",
     )
+    if remember:
+        cookie["max_age"] = auth.session_max_age()
+    response.set_cookie(**cookie)
 
 
 def _clean_date(value: Optional[str], label: str) -> Optional[str]:
@@ -126,7 +141,7 @@ def api_signup(payload: SignupRequest):
     except auth.AuthError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.message)
     result = JSONResponse({"user": user}, status_code=201)
-    _set_session_cookie(result, auth.create_session(user["id"]))
+    _set_session_cookie(result, auth.create_session(user["id"]), payload.remember)
     return result
 
 
@@ -137,7 +152,41 @@ def api_login(payload: LoginRequest):
     except auth.AuthError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.message)
     result = JSONResponse({"user": user})
-    _set_session_cookie(result, auth.create_session(user["id"]))
+    _set_session_cookie(result, auth.create_session(user["id"]), payload.remember)
+    return result
+
+
+@app.post("/api/auth/forgot")
+def api_forgot(payload: ForgotRequest, request: Request):
+    email = auth.normalize_email(payload.email)
+    if not email or len(email) > 254 or not auth.EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Enter a valid email address.")
+    code = auth.create_reset_code(email)
+    sent = bool(code) and mailer.send_reset_code(email, code)
+    configured = mailer.is_configured()
+    host = (request.url.hostname or "").lower()
+    local = host in ("127.0.0.1", "localhost", "::1")
+    body = {"ok": True, "email_configured": configured, "sent": sent}
+    if sent:
+        body["message"] = "We sent a 6-digit reset code to that email. It expires in 15 minutes."
+    elif code and local:
+        body["dev_code"] = code
+        body["message"] = "Email sending is not set up on this server yet. Use the local code below. It expires in 15 minutes."
+    else:
+        body["message"] = "If an account exists for that email, a 6-digit reset code is on its way. It expires in 15 minutes."
+        if not configured:
+            body["message"] = "Password reset email is not set up on this server yet."
+    return JSONResponse(body)
+
+
+@app.post("/api/auth/reset")
+def api_reset(payload: ResetRequest):
+    try:
+        user = auth.reset_password(payload.email, payload.code, payload.password)
+    except auth.AuthError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.message)
+    result = JSONResponse({"user": user})
+    _set_session_cookie(result, auth.create_session(user["id"]), True)
     return result
 
 
@@ -332,6 +381,11 @@ def page_login() -> FileResponse:
 
 @app.get("/signup")
 def page_signup() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/forgot")
+def page_forgot() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 

@@ -45,9 +45,12 @@ Cypher uses email and password accounts. Open **/signup** to create an account o
 
 - Emails are trimmed and lowercased before storage.
 - Passwords need at least 8 characters and are stored as salted PBKDF2-HMAC-SHA256 hashes. Plain passwords are never stored.
-- The session uses an `HttpOnly`, `SameSite=Lax` cookie that lasts 30 days. Logging out deletes the session on the server and in the browser.
+- The session uses an `HttpOnly`, `SameSite=Lax` cookie. With **Keep me signed in on this device** ticked (the default), the cookie lasts 30 days. Unticked, the cookie ends when the browser closes.
+- Password fields have a show/hide eye button.
+- **Forgot password** on the login page sends a 6-digit code that expires in 15 minutes. Enter the code with a new password to reset it. A reset ends all old sessions for that account.
+- Reset codes go out by email through [Resend](https://resend.com) when `RESEND_API_KEY` is set. Without a key, the code shows on screen on localhost only. On a hosted server without a key, the reset page says email reset is not set up.
 - The app pages and analysis API need a logged-in session. `/api/config` and the auth endpoints stay public.
-- This version does not send email. There is no password reset or email verification yet.
+- This version does not send email verification.
 
 The bundled demo is ready at **http://localhost:8000/a/cpython-match**.
 
@@ -169,6 +172,8 @@ Run the automated evidence checks:
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Local Ollama server. |
 | `OLLAMA_TIMEOUT` | `300` | Seconds before a model call is retried or fails. |
 | `GITHUB_TOKEN` | unset | Optional read-only token. Raises GitHub's 60 requests/hour public limit. Never put it in code. |
+| `RESEND_API_KEY` | unset | Optional Resend API key. Sends password reset codes by email. |
+| `RESEND_FROM` | `Cypher <onboarding@resend.dev>` | Sender address for reset emails. Use a verified domain address in production. |
 | `APP_PORT` | `8000` | Server port. |
 | `APP_HOST` | `127.0.0.1` | Server host. |
 
@@ -178,7 +183,8 @@ For public repos without a token, GitHub allows 60 core requests and 10 search r
 
 ```text
 app/main.py                  FastAPI routes and page server
-app/auth.py                  Email sign-up, login, password hashing, sessions
+app/auth.py                  Email sign-up, login, password reset, sessions
+app/mailer.py                Sends reset codes by email (Resend)
 app/cypher_db.py             SQLite schema, queries, seal verification
 app/cypher_engine.py         GitHub fetch, analysis job, evidence gates, seal, replay, radar
 app/extractor.py             Local Ollama client, blind prompt, quote verification
@@ -199,6 +205,8 @@ start.sh                     One-command start
 | `GET /api/config` | Local Ollama status, model, and prompt version. |
 | `POST /api/auth/signup` | Create an email account and start a session. |
 | `POST /api/auth/login` | Log in with email and password. |
+| `POST /api/auth/forgot` | Send a 6-digit password reset code to an account email. |
+| `POST /api/auth/reset` | Set a new password with a reset code, then sign in. |
 | `POST /api/auth/logout` | End the current session. |
 | `GET /api/auth/me` | Return the current user, or `null`. |
 | `GET /api/analyses` | Recent completed analyses. |

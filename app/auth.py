@@ -20,6 +20,8 @@ SESSION_DAYS = 30
 PBKDF2_ITERATIONS = 600_000
 MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 200
+RESET_CODE_MINUTES = 15
+RESET_MAX_ATTEMPTS = 5
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -162,3 +164,79 @@ def delete_session(token: Optional[str], db_path=None) -> None:
 
 def session_max_age() -> int:
     return SESSION_DAYS * 24 * 60 * 60
+
+
+def _reset_code_hash(email: str, code: str) -> str:
+    return hashlib.sha256(("reset:%s:%s" % (email, code)).encode("utf-8")).hexdigest()
+
+
+def create_reset_code(email: str, db_path=None) -> Optional[str]:
+    """Return a fresh 6-digit reset code when the email has an account, else None."""
+    normalized = normalize_email(email)
+    if not normalized:
+        return None
+    connection = db.connect(db_path)
+    try:
+        user = connection.execute("SELECT id FROM users WHERE email=?", (normalized,)).fetchone()
+        if not user:
+            return None
+        now = _now()
+        code = "%06d" % secrets.randbelow(1_000_000)
+        connection.execute("DELETE FROM password_resets WHERE expires_at <= ?", (_iso(now),))
+        connection.execute(
+            """INSERT INTO password_resets(email, code_hash, created_at, expires_at, attempts)
+               VALUES(?, ?, ?, ?, 0)
+               ON CONFLICT(email) DO UPDATE SET
+                 code_hash=excluded.code_hash, created_at=excluded.created_at,
+                 expires_at=excluded.expires_at, attempts=0""",
+            (
+                normalized,
+                _reset_code_hash(normalized, code),
+                _iso(now),
+                _iso(now + dt.timedelta(minutes=RESET_CODE_MINUTES)),
+            ),
+        )
+        connection.commit()
+        return code
+    finally:
+        connection.close()
+
+
+def reset_password(email: str, code: str, password: str, db_path=None) -> Dict[str, Any]:
+    """Set a new password when the reset code matches. Ends all old sessions."""
+    normalized = normalize_email(email)
+    code = (code or "").strip()
+    if not normalized:
+        raise AuthError("Enter your email address.")
+    if not code:
+        raise AuthError("Enter the reset code.")
+    if not password:
+        raise AuthError("Enter a new password.")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise AuthError("The password must be at least %d characters." % MIN_PASSWORD_LENGTH)
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise AuthError("The password must be at most %d characters." % MAX_PASSWORD_LENGTH)
+    bad_code = AuthError("The reset code is not correct or has expired. Request a new code.")
+    connection = db.connect(db_path)
+    try:
+        row = connection.execute("SELECT * FROM password_resets WHERE email=?", (normalized,)).fetchone()
+        if not row or row["expires_at"] <= _iso(_now()) or row["attempts"] >= RESET_MAX_ATTEMPTS:
+            raise bad_code
+        if not hmac.compare_digest(row["code_hash"], _reset_code_hash(normalized, code)):
+            connection.execute(
+                "UPDATE password_resets SET attempts = attempts + 1 WHERE email=?", (normalized,)
+            )
+            connection.commit()
+            raise bad_code
+        user = connection.execute("SELECT * FROM users WHERE email=?", (normalized,)).fetchone()
+        if not user:
+            raise bad_code
+        connection.execute(
+            "UPDATE users SET password_hash=? WHERE id=?", (hash_password(password), user["id"])
+        )
+        connection.execute("DELETE FROM password_resets WHERE email=?", (normalized,))
+        connection.execute("DELETE FROM sessions WHERE user_id=?", (user["id"],))
+        connection.commit()
+        return _public_user(user)
+    finally:
+        connection.close()

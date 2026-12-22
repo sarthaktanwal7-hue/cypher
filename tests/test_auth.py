@@ -68,6 +68,47 @@ class AuthTest(unittest.TestCase):
         auth.delete_session(token)
         self.assertIsNone(auth.user_for_token(token))
 
+    def test_reset_code_changes_password_and_ends_sessions(self):
+        user = auth.signup("ada@example.com", "correct horse")
+        old_token = auth.create_session(user["id"])
+        code = auth.create_reset_code("ADA@example.com")
+        self.assertRegex(code, r"^\d{6}$")
+        self.assertIsNone(auth.create_reset_code("nobody@example.com"))
+        auth.reset_password("ada@example.com", code, "new correct horse")
+        self.assertIsNone(auth.user_for_token(old_token))
+        with self.assertRaises(auth.AuthError):
+            auth.login("ada@example.com", "correct horse")
+        self.assertEqual(auth.login("ada@example.com", "new correct horse")["id"], user["id"])
+
+    def test_reset_rejects_wrong_expired_and_missing_codes(self):
+        auth.signup("ada@example.com", "correct horse")
+        with self.assertRaises(auth.AuthError):
+            auth.reset_password("ada@example.com", "000000", "another password")
+        code = auth.create_reset_code("ada@example.com")
+        wrong = "000000" if code != "000000" else "111111"
+        with self.assertRaises(auth.AuthError):
+            auth.reset_password("ada@example.com", wrong, "another password")
+        connection = db.connect(self.db_path)
+        try:
+            connection.execute("UPDATE password_resets SET expires_at=? WHERE email=?", ("2000-01-01T00:00:00+00:00", "ada@example.com"))
+            connection.commit()
+        finally:
+            connection.close()
+        with self.assertRaises(auth.AuthError):
+            auth.reset_password("ada@example.com", code, "another password")
+        with self.assertRaises(auth.AuthError):
+            auth.reset_password("ada@example.com", auth.create_reset_code("ada@example.com") or code, "short")
+
+    def test_new_reset_code_replaces_old_one(self):
+        auth.signup("ada@example.com", "correct horse")
+        first = auth.create_reset_code("ada@example.com")
+        second = auth.create_reset_code("ada@example.com")
+        if first != second:
+            with self.assertRaises(auth.AuthError):
+                auth.reset_password("ada@example.com", first, "another password")
+        auth.reset_password("ada@example.com", second, "another password")
+        self.assertEqual(auth.login("ada@example.com", "another password")["email"], "ada@example.com")
+
 
 if __name__ == "__main__":
     unittest.main()
