@@ -124,6 +124,27 @@ def github_get(path: str, params: Optional[Dict[str, Any]] = None) -> Any:
                 raise AnalysisError(
                     "GitHub's public rate limit was reached. Wait a few minutes, or set GITHUB_TOKEN for a read-only token with a higher limit.%s" % wait
                 )
+            if exc.code == 422:
+                detail = ""
+                try:
+                    body = json.loads(exc.read().decode("utf-8"))
+                    parts = [str(body.get("message") or "")]
+                    for item in body.get("errors") or []:
+                        if isinstance(item, dict) and item.get("message"):
+                            parts.append(str(item["message"]))
+                    detail = " ".join(p for p in parts if p).strip()
+                except (ValueError, AttributeError, OSError):
+                    detail = ""
+                if path.startswith("/search/"):
+                    raise AnalysisError(
+                        "GitHub could not search that repository. Check the repo URL and that the repo is public. "
+                        "If GITHUB_TOKEN is set, it must allow public repositories: use a classic token with no scopes, "
+                        "or a fine-grained token with public repository read access.%s"
+                        % ((" GitHub said: " + detail) if detail else "")
+                    )
+                raise AnalysisError(
+                    "GitHub rejected the request for %s.%s" % (path, (" " + detail) if detail else "")
+                )
             if exc.code >= 500 and attempt < 2:
                 time.sleep(2 * (attempt + 1))
                 continue
