@@ -364,8 +364,20 @@
   }
 
   function authShell(card) {
+    const aside = el("aside", { className: "auth-aside" }, [
+      el("p", { className: "auth-eyebrow", text: "Evidence ledger for open source" }),
+      el("p", { className: "auth-statement", text: "Every ruling keeps its exact quote, its thread, and its sealed hash" }),
+      el("figure", { className: "auth-quote" }, [
+        el("blockquote", { text: "Given that the AST is a public interface, I would advise to implement this before beta freeze of 3.10 to avoid making this a breaking change in the future for linters and the like" }),
+        el("figcaption", null, [
+          el("span", { className: "quote-verified" }, [icon("check"), "Quote verified"]),
+          el("span", { className: "quote-sep", text: "·" }),
+          el("span", { text: "pablogsal · python/cpython #88058" })
+        ])
+      ])
+    ]);
     app.replaceChildren(el("section", { className: "auth-page" }, [
-      el("div", { className: "wrap auth-wrap" }, [card])
+      el("div", { className: "wrap auth-wrap" }, [aside, card])
     ]));
     window.scrollTo(0, 0);
   }
@@ -390,7 +402,7 @@
     const remember = rememberRow();
     const errorBox = el("div", { className: "form-error", id: "auth-error", role: "alert", hidden: true });
     const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
-      icon(signupMode ? "check" : "lock"), el("span", { text: signupMode ? "Create account" : "Log in" })
+      el("span", { text: signupMode ? "Create account" : "Log in" })
     ]);
 
     const keepNext = next && next !== "/" && next.charAt(0) === "/" && next.charAt(1) !== "/";
@@ -438,7 +450,7 @@
         return;
       }
       submit.disabled = true;
-      submit.replaceChildren(icon("refresh", "spin"), el("span", { text: signupMode ? "Creating account…" : "Logging in…" }));
+      submit.replaceChildren(el("span", { text: signupMode ? "Creating account…" : "Logging in…" }));
       try {
         const result = await api(signupMode ? "/api/auth/signup" : "/api/auth/login", {
           method: "POST",
@@ -451,18 +463,18 @@
         errorBox.textContent = error.message;
         errorBox.hidden = false;
         submit.disabled = false;
-        submit.replaceChildren(icon(signupMode ? "check" : "lock"), el("span", { text: signupMode ? "Create account" : "Log in" }));
+        submit.replaceChildren(el("span", { text: signupMode ? "Create account" : "Log in" }));
         passwordInput.focus();
       }
     });
 
     const switchHref = (signupMode ? "/login" : "/signup") + (keepNext ? "?next=" + encodeURIComponent(next) : "");
     const card = el("div", { className: "auth-card" }, [
-      el("span", { className: "card-step", text: signupMode ? "Create an account" : "Welcome back" }),
-      el("h1", { text: signupMode ? "Sign up with email" : "Log in to Cypher" }),
+      el("span", { className: "card-step", text: "Cypher account" }),
+      el("h1", { text: signupMode ? "Create an account" : "Log in" }),
       el("p", { className: "auth-lede", text: signupMode
         ? "Use your email to save analyses and return to them later."
-        : "Enter your email and password to open your Cypher workspace." }),
+        : "Enter your email and password to open your workspace." }),
       form,
       el("p", { className: "auth-switch" }, [
         signupMode ? "Already have an account? " : "New to Cypher? ",
@@ -491,7 +503,7 @@
       });
       const errorBox = el("div", { className: "form-error", role: "alert", hidden: true });
       const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
-        icon("message"), el("span", { text: "Send reset code" })
+        el("span", { text: "Send reset code" })
       ]);
       const form = el("form", { className: "auth-form", novalidate: true }, [
         el("div", { className: "field" }, [
@@ -515,7 +527,7 @@
           return;
         }
         submit.disabled = true;
-        submit.replaceChildren(icon("refresh", "spin"), el("span", { text: "Sending…" }));
+        submit.replaceChildren(el("span", { text: "Sending…" }));
         try {
           const result = await api("/api/auth/forgot", { method: "POST", body: JSON.stringify({ email: email }) });
           const canReset = result.sent || result.dev_code || result.email_configured;
@@ -525,12 +537,12 @@
           errorBox.textContent = error.message;
           errorBox.hidden = false;
           submit.disabled = false;
-          submit.replaceChildren(icon("message"), el("span", { text: "Send reset code" }));
+          submit.replaceChildren(el("span", { text: "Send reset code" }));
         }
       });
       card.replaceChildren(
-        el("span", { className: "card-step", text: "Reset your password" }),
-        el("h1", { text: "Forgot password?" }),
+        el("span", { className: "card-step", text: "Password reset" }),
+        el("h1", { text: "Forgot your password" }),
         el("p", { className: "auth-lede", text: "Enter your email and we send a 6-digit code to reset your password." }),
         form,
         el("p", { className: "auth-switch" }, [
@@ -558,7 +570,7 @@
       });
       const errorBox = el("div", { className: "form-error", role: "alert", hidden: true });
       const submit = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
-        icon("lock"), el("span", { text: "Reset password" })
+        el("span", { text: "Reset password" })
       ]);
       const form = el("form", { className: "auth-form", novalidate: true }, [
         noticeBox,
@@ -597,7 +609,7 @@
           return;
         }
         submit.disabled = true;
-        submit.replaceChildren(icon("refresh", "spin"), el("span", { text: "Resetting…" }));
+        submit.replaceChildren(el("span", { text: "Resetting…" }));
         try {
           const result = await api("/api/auth/reset", {
             method: "POST",
@@ -610,14 +622,14 @@
           errorBox.textContent = error.message;
           errorBox.hidden = false;
           submit.disabled = false;
-          submit.replaceChildren(icon("lock"), el("span", { text: "Reset password" }));
+          submit.replaceChildren(el("span", { text: "Reset password" }));
           codeInput.focus();
         }
       });
       const againLink = el("a", { href: "#", text: "Send it again" });
       againLink.addEventListener("click", function (event) { event.preventDefault(); showStepOne(); });
       card.replaceChildren(
-        el("span", { className: "card-step", text: "Almost done" }),
+        el("span", { className: "card-step", text: "Password reset" }),
         el("h1", { text: "Choose a new password" }),
         el("p", { className: "auth-lede", text: "Enter the code for " + email + " and pick a new password." }),
         form,
@@ -636,7 +648,7 @@
   /* ------------------------------ Home ------------------------------ */
 
   // EDIT SPLASH TAGLINE: change the text shown under the Cypher wordmark.
-  const SPLASH_TAGLINE = "your detective";
+  const SPLASH_TAGLINE = "Evidence, sealed";
   const SPLASH_STORAGE_KEY = "cypher_splash_seen";
   const SPLASH_HOLD_MS = 1900;
   const SPLASH_FADE_MS = 380;
@@ -701,12 +713,12 @@
   }
 
   const FEATURES = [
-    { icon: "work", tone: "blue", title: "Evidence Ledger", text: "Every decision stores an exact quote and an original GitHub link. Quotes are checked against the real comment before they pass." },
-    { icon: "layers", tone: "green", title: "Decision State Tracker", text: "Each ruling is marked Accepted, Rejected, Deferred, Unresolved, or Superseded, with a visible thread-state signal." },
-    { icon: "lock", tone: "violet", title: "Blind Decision Recovery", text: "The local model sees only discussion text. No PEP, design document, or answer key is in the prompt." },
-    { icon: "radar", tone: "amber", title: "Rejected-Idea Radar", text: "Paste a new proposal or a PR number. Cypher compares it with rejected ideas and explains why they lost, with evidence." },
-    { icon: "code", tone: "cyan", title: "Code Anchors", text: "Decisions from pull requests link to a real changed file and line, taken from the GitHub patch." },
-    { icon: "trend", tone: "red", title: "Lifecycle Watch", text: "See what was adjusted later, what was undone, and which new ruling replaced an earlier one." }
+    { icon: "work", title: "Evidence Ledger", text: "Every decision stores an exact quote and an original GitHub link. Quotes are checked against the real comment before they pass." },
+    { icon: "layers", title: "Decision State Tracker", text: "Each ruling is marked Accepted, Rejected, Deferred, Unresolved, or Superseded, with a visible thread-state signal." },
+    { icon: "lock", title: "Blind Decision Recovery", text: "The local model sees only discussion text. No PEP, design document, or answer key is in the prompt." },
+    { icon: "radar", title: "Rejected-idea radar", text: "Paste a new proposal or a PR number. Cypher compares it with rejected ideas and explains why they lost, with evidence." },
+    { icon: "code", title: "Code Anchors", text: "Decisions from pull requests link to a real changed file and line, taken from the GitHub patch." },
+    { icon: "trend", title: "Lifecycle Watch", text: "See what was adjusted later, what was undone, and which new ruling replaced an earlier one." }
   ];
 
   function renderHome() {
@@ -730,7 +742,7 @@
       el("option", { value: "6", text: "6 threads — slowest" })
     ]);
     const submitButton = el("button", { className: "btn btn-primary btn-analyze", type: "submit" }, [
-      icon("zap"), el("span", { text: "Analyze repository" })
+      el("span", { text: "Analyze repository" })
     ]);
     const formError = el("div", { className: "form-error", id: "analyze-error", role: "alert", hidden: true });
 
@@ -776,7 +788,7 @@
         return;
       }
       submitButton.disabled = true;
-      submitButton.replaceChildren(icon("refresh", "spin"), el("span", { text: "Starting analysis…" }));
+      submitButton.replaceChildren(el("span", { text: "Starting analysis…" }));
       try {
         const result = await api("/api/analyze", {
           method: "POST",
@@ -793,67 +805,56 @@
         formError.textContent = error.message;
         formError.hidden = false;
         submitButton.disabled = false;
-        submitButton.replaceChildren(icon("zap"), el("span", { text: "Analyze repository" }));
+        submitButton.replaceChildren(el("span", { text: "Analyze repository" }));
       }
     });
 
-    const heroVideo = el("video", {
-      className: "hero-video", autoplay: true, muted: true, loop: true, playsinline: true,
-      preload: "auto", "aria-hidden": "true", tabindex: "-1"
-    });
-    heroVideo.muted = true;
-    heroVideo.defaultMuted = true;
-    heroVideo.setAttribute("playsinline", "");
-    heroVideo.src = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261218_054815_a00891fb-e58e-427e-a1bd-97790a8a22f9.mp4";
-
-    const heroGlow = el("div", { className: "hero-glow", "aria-hidden": "true" });
-    heroGlow.innerHTML =
-      '<svg viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs>' +
-      '<radialGradient id="cypherHeroGlow" cx="50%" cy="50%" r="50%">' +
-      '<stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.55"/>' +
-      '<stop offset="50%" stop-color="#0d9488" stop-opacity="0.28"/>' +
-      '<stop offset="100%" stop-color="#064e3b" stop-opacity="0"/>' +
-      '</radialGradient>' +
-      '<filter id="cypherHeroBlur" x="-50%" y="-50%" width="200%" height="200%">' +
-      '<feGaussianBlur stdDeviation="25"/>' +
-      '</filter>' +
-      '</defs>' +
-      '<ellipse cx="600" cy="210" rx="520" ry="170" fill="url(#cypherHeroGlow)" filter="url(#cypherHeroBlur)"/>' +
-      '</svg>';
-
-    const heroGridLines = el("div", { className: "hero-grid-lines", "aria-hidden": "true" }, [
-      el("span"), el("span"), el("span")
+    const recordPreview = el("figure", { className: "record-preview", "aria-label": "Example decision record from the bundled demo analysis" }, [
+      el("div", { className: "record-head" }, [
+        el("span", { className: "record-repo" }, [icon("github"), "python/cpython"]),
+        el("span", { className: "record-ref", text: "Issue #88058" }),
+        el("span", { className: "record-note", text: "Example record" })
+      ]),
+      el("div", { className: "record-status" }, [
+        statusPill("accepted"),
+        el("span", { className: "record-date", text: "20 Apr 2021" })
+      ]),
+      el("h2", { className: "record-title", text: "Match patterns get their own explicit AST nodes" }),
+      el("blockquote", { className: "record-quote" }, [
+        el("p", { text: "Given that the AST is a public interface, I would advise to implement this before beta freeze of 3.10 to avoid making this a breaking change in the future for linters and the like" })
+      ]),
+      el("figcaption", { className: "record-meta" }, [
+        avatar("pablogsal"),
+        el("strong", { text: "pablogsal" }),
+        el("span", { className: "quote-sep", text: "·" }),
+        el("span", { className: "quote-verified" }, [icon("check"), "Quote verified"])
+      ]),
+      el("div", { className: "record-foot" }, [
+        el("span", { className: "record-seal" }, [icon("shield"), el("span", { text: "Sealed" }), el("code", { text: "940bc95ada76" })]),
+        el("a", { className: "record-link", href: "https://github.com/python/cpython/issues/88058", target: "_blank", rel: "noopener noreferrer" }, ["Open thread on GitHub ", icon("external")])
+      ])
     ]);
 
-    const glassCard = el("div", { className: "glass-card" }, [
-      el("span", { className: "glass-tag", text: "[ 2026 ]" }),
-      el("h2", { className: "glass-title" }, ["Built for ", el("em", { text: "Industry" }), " Decisions"]),
-      el("p", { className: "glass-copy", text: "Blind local AI reads public threads and attaches every ruling to exact GitHub evidence." })
-    ]);
-
-    const heroCta = el("button", { className: "hero-cta", type: "button" }, [
-      el("span", { text: "Get Started" }), icon("right")
+    const heroCta = el("button", { className: "btn btn-primary hero-cta", type: "button" }, [
+      el("span", { text: "Analyze a repository" })
     ]);
     heroCta.addEventListener("click", function () {
       const target = document.getElementById("analyze");
       if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    const hero = el("section", { className: "home-cinematic", "aria-label": "Cypher overview" }, [
-      heroVideo,
-      heroGlow,
-      heroGridLines,
-      el("div", { className: "wrap hero-stage" }, [
-        el("div", { className: "hero-stage-copy" }, [
-          glassCard,
-          el("p", { className: "hero-eyebrow", text: "Evidence-backed decision intelligence" }),
-          el("h1", { className: "hero-title" }, [
-            "SEE HOW IT", el("br"), "DECIDED", el("span", { className: "hero-title-dot", text: "." })
-          ]),
-          el("p", { className: "hero-sub", text: "Cypher reads real GitHub discussions with a local model, recovers decisions from the text alone, and attaches every ruling to exact evidence." }),
-          heroCta
-        ])
+    const hero = el("section", { className: "home-hero", "aria-label": "Cypher overview" }, [
+      el("div", { className: "wrap hero-grid" }, [
+        el("div", { className: "hero-copy" }, [
+          el("p", { className: "hero-eyebrow", text: "Decision record for open source" }),
+          el("h1", { className: "hero-title", text: "See how the project decided" }),
+          el("p", { className: "hero-sub", text: "Cypher reads public GitHub threads with a local model. Each ruling keeps its exact quote, thread link, and sealed hash." }),
+          el("div", { className: "hero-actions" }, [
+            heroCta,
+            linkButton("Open the demo", "/a/cpython-match", "btn-secondary", null, { "data-link": true })
+          ])
+        ]),
+        recordPreview
       ])
     ]);
 
@@ -861,7 +862,7 @@
 
     const featureGrid = el("div", { className: "feature-grid" }, FEATURES.map(function (feature) {
       return el("article", { className: "feature-card" }, [
-        el("span", { className: "feature-icon tone-" + feature.tone }, [icon(feature.icon)]),
+        el("span", { className: "feature-icon" }, [icon(feature.icon)]),
         el("h3", { text: feature.title }),
         el("p", { text: feature.text })
       ]);
@@ -869,8 +870,8 @@
 
     const demo = el("section", { className: "demo-banner" }, [
       el("div", { className: "demo-copy" }, [
-        el("span", { className: "kicker light", text: "Ready now · no waiting" }),
-        el("h2", { text: "Explore the python/cpython match-statement analysis." }),
+        el("span", { className: "kicker", text: "Bundled demo" }),
+        el("h2", { text: "Explore the python/cpython match-statement analysis" }),
         el("p", { text: "7 real threads, 168 comments, 11 reviewed decisions, 4 code anchors, and a sealed blind-run record. It runs fully offline." })
       ]),
       linkButton("Open the demo", "/a/cpython-match", "btn-light", "right", { "data-link": true })
@@ -880,7 +881,7 @@
     const how = el("section", { className: "how-grid", id: "how" }, [
       el("div", null, [
         el("span", { className: "kicker", text: "How a run works" }),
-        el("h2", { text: "From public threads to sealed decisions." }),
+        el("h2", { text: "From public threads to sealed decisions" }),
         el("p", { className: "section-lede", text: "Cypher fetches public issues, pull requests, comments, and PR patches through the read-only GitHub API. A local Ollama model reads only the discussion text. Every proposed quote must pass the evidence gate before it is stored." })
       ]),
       el("ol", { className: "steps" }, [
@@ -888,7 +889,9 @@
         ["02", "Recover blind", "Local Gemma reads threads without any PEP or answer key."],
         ["03", "Verify evidence", "Quote, link, author, and state checks build a confidence score."],
         ["04", "Seal & replay", "A canonical record is hashed with SHA-256 and UTC time. The saved input can be replayed."]
-      ])
+      ].map(function (row) {
+        return el("li", null, [el("span", { text: row[0] }), el("strong", { text: row[1] }), el("p", { text: row[2] })]);
+      }))
     ]);
 
     app.replaceChildren(
@@ -896,12 +899,12 @@
       el("div", { className: "wrap home-body" }, [
         analyzeSection,
         el("section", { className: "features-section" }, [
-          sectionHead("Core capabilities", "Read a project’s memory, not just its code."),
+          sectionHead("Core capabilities", "Read a project’s memory, not just its code"),
           featureGrid
         ]),
         demo,
         el("section", { className: "recent-section" }, [
-          sectionHead("Recent analyses", "Pick up where you left off.", linkButton("Analyze a repo", "/", "btn-ghost", "zap")),
+          sectionHead("Recent analyses", "Pick up where you left off", linkButton("Analyze a repo", "/", "btn-ghost", "zap")),
           recentBox
         ]),
         how
@@ -1112,14 +1115,11 @@
 
   /* ------------------------------ Overview ------------------------------ */
 
-  function statCard(value, label, sub, iconName, tone) {
-    return el("div", { className: "stat-card tone-border-" + tone }, [
-      el("span", { className: "stat-icon tone-" + tone }, [icon(iconName)]),
-      el("div", null, [
-        el("strong", { className: "stat-number", text: String(value) }),
-        el("span", { className: "stat-name", text: label }),
-        el("span", { className: "stat-sub", text: sub })
-      ])
+  function statCard(value, label, sub) {
+    return el("div", { className: "stat-card" }, [
+      el("strong", { className: "stat-number", text: String(value) }),
+      el("span", { className: "stat-name", text: label }),
+      el("span", { className: "stat-sub", text: sub })
     ]);
   }
 
@@ -1136,12 +1136,12 @@
     const id = encodeURIComponent(analysis.id);
 
     const statGrid = el("div", { className: "stats-grid" }, [
-      statCard(stats.decisions, "Decisions", "evidence-backed rulings", "layers", "blue"),
-      statCard(stats.rejected_ideas, "Rejected ideas", "options with a stated reason", "radar", "amber"),
-      statCard(stats.code_anchors, "Code anchors", "linked to changed lines", "code", "cyan"),
-      statCard(stats.threads, "Threads read", plural(stats.comments, "comment"), "message", "green"),
-      statCard(stats.contributors, "Contributors", "voices in the threads", "users", "violet"),
-      statCard(Math.round(stats.avg_confidence * 100) + "%", "Avg. confidence", "from evidence gates", "shield", "red")
+      statCard(stats.decisions, "Decisions", "evidence-backed rulings"),
+      statCard(stats.rejected_ideas, "Rejected ideas", "options with a stated reason"),
+      statCard(stats.code_anchors, "Code anchors", "linked to changed lines"),
+      statCard(stats.threads, "Threads read", plural(stats.comments, "comment")),
+      statCard(stats.contributors, "Contributors", "voices in the threads"),
+      statCard(Math.round(stats.avg_confidence * 100) + "%", "Avg. confidence", "from evidence gates")
     ]);
 
     const sealCard = el("section", { className: "panel seal-panel", id: "seal" }, [
@@ -1149,7 +1149,7 @@
         el("span", { className: "panel-icon tone-green" }, [icon("shield")]),
         el("div", null, [
           el("span", { className: "kicker", text: "Blind-run seal" }),
-          el("h2", { text: "The run was fixed before evidence was revealed." })
+          el("h2", { text: "The run was fixed before the evidence" })
         ])
       ]),
       el("p", { className: "panel-copy", text: "Cypher gave the model only public discussion text. No PEP, design document, or maintainer answer key was in the prompt. The output and inputs are stored in a canonical record and hashed with SHA-256." }),
@@ -1192,7 +1192,7 @@
     const stateCard = el("section", { className: "panel" }, [
       el("div", { className: "panel-head" }, [
         el("span", { className: "panel-icon tone-blue" }, [icon("layers")]),
-        el("div", null, [el("span", { className: "kicker", text: "Decision State Tracker" }), el("h2", { text: "Where the rulings landed." })])
+        el("div", null, [el("span", { className: "kicker", text: "Decision state tracker" }), el("h2", { text: "Where the rulings landed" })])
       ]),
       el("div", { className: "state-list" }, stateRows),
       el("p", { className: "micro-note", text: "Click a state to filter the decision list. Deferred means explicitly postponed; unresolved means still open." })
@@ -1202,7 +1202,7 @@
     const lifecycleCard = el("section", { className: "panel lifecycle-panel" }, [
       el("div", { className: "panel-head" }, [
         el("span", { className: "panel-icon tone-violet" }, [icon("trend")]),
-        el("div", null, [el("span", { className: "kicker", text: "Lifecycle Watch" }), el("h2", { text: "Adjusted later. Undone later." })])
+        el("div", null, [el("span", { className: "kicker", text: "Lifecycle watch" }), el("h2", { text: "Adjusted or undone later" })])
       ]),
       el("div", { className: "lifecycle-grid" }, [
         el("div", { className: "lifecycle-col" }, [
@@ -1229,7 +1229,7 @@
       el("div", { className: "panel-head spread" }, [
         el("div", { className: "panel-head" }, [
           el("span", { className: "panel-icon tone-amber" }, [icon("radar")]),
-          el("div", null, [el("span", { className: "kicker", text: "Rejected-Idea Radar" }), el("h2", { text: "Ideas the project said no to." })])
+          el("div", null, [el("span", { className: "kicker", text: "Rejected-idea radar" }), el("h2", { text: "Ideas the project said no to" })])
         ]),
         linkButton("Open radar", "/a/" + id + "?tab=radar", "btn-ghost", "right", { "data-link": true })
       ]),
@@ -1251,7 +1251,7 @@
 
     const recentCard = el("section", { className: "panel" }, [
       el("div", { className: "panel-head spread" }, [
-        el("div", null, [el("span", { className: "kicker", text: "Decision Intelligence" }), el("h2", { text: "Latest recovered decisions." })]),
+        el("div", null, [el("span", { className: "kicker", text: "Decision intelligence" }), el("h2", { text: "Latest recovered decisions" })]),
         linkButton("View all " + stats.decisions, "/a/" + id + "?tab=decisions", "btn-ghost", "right", { "data-link": true })
       ]),
       recent.length ? el("div", { className: "recent-decisions" }, recent.map(function (item) { return compactDecision(item, analysis.id); }))
@@ -1396,7 +1396,7 @@
     const resultBar = el("div", { className: "results-bar", "aria-live": "polite" });
     const results = el("div", { id: "decision-results" }, [skeletonCards(3)]);
     root.replaceChildren(
-      sectionHead("Decision Intelligence", "Recovered decisions and their evidence."),
+      sectionHead("Decision intelligence", "Recovered decisions and their evidence"),
       controls, resultBar, results
     );
 
@@ -1506,7 +1506,7 @@
     const results = el("div", { className: "radar-results", id: "radar-results", "aria-live": "polite" }, [
       el("div", { className: "radar-empty" }, [
         el("span", { className: "radar-empty-icon" }, [icon("radar")]),
-        el("h3", { text: "Test an idea before you build it." }),
+        el("h3", { text: "Test an idea before you build it" }),
         el("p", { text: "Cypher searched " + plural(analysis.stats.rejected_ideas, "recorded alternative") + " across " + plural(analysis.stats.decisions, "decision") + ". Submit a proposal or load a real PR by number." }),
         el("p", { className: "micro-note", text: "Text matching only. No embeddings. Rejected and superseded ideas rank first on ties." })
       ])
@@ -1534,7 +1534,7 @@
         errorBox.textContent = error.message;
         errorBox.hidden = false;
         results.replaceChildren(el("div", { className: "radar-empty" }, [
-          el("h3", { text: "Radar could not finish." }), el("p", { text: error.message })
+          el("h3", { text: "Radar could not finish" }), el("p", { text: error.message })
         ]));
       } finally {
         submit.disabled = false;
@@ -1545,7 +1545,7 @@
     const form = el("form", { className: "panel radar-form", novalidate: true }, [
       el("div", { className: "panel-head" }, [
         el("span", { className: "panel-icon tone-amber" }, [icon("radar")]),
-        el("div", null, [el("span", { className: "kicker", text: "Rejected-Idea Radar" }), el("h2", { text: "Will history reject this idea?" })])
+        el("div", null, [el("span", { className: "kicker", text: "Rejected-idea radar" }), el("h2", { text: "Will history reject this idea?" })])
       ]),
       el("p", { className: "panel-copy", text: "Submit a new PR or proposal. Cypher compares its words with rejected options and reasons from this analysis, then shows the original GitHub evidence." }),
       el("div", { className: "field" }, [
@@ -1570,7 +1570,7 @@
     form.addEventListener("submit", function (event) { event.preventDefault(); runRadar(); });
 
     root.replaceChildren(
-      sectionHead("PR Radar", "Compare a new idea with decisions already made."),
+      sectionHead("PR radar", "Compare a new idea with decisions already made"),
       el("div", { className: "radar-layout" }, [form, results])
     );
   }
@@ -1627,7 +1627,7 @@
 
   async function renderContributorsTab(root, analysis) {
     const token = viewToken;
-    root.replaceChildren(sectionHead("People Attribution", "Who proposed, commented, and decided."), loadingBlock("Counting contributors from the saved threads…"));
+    root.replaceChildren(sectionHead("People attribution", "Who proposed, commented, and decided"), loadingBlock("Counting contributors from the saved threads…"));
     let data;
     try {
       data = await api("/api/analyses/" + encodeURIComponent(analysis.id) + "/contributors");
@@ -1657,7 +1657,7 @@
       ]);
     })) : stateBox("No contributors found", "The saved threads did not include author data.", []);
     root.replaceChildren(
-      sectionHead("People Attribution", "Who proposed, commented, and decided."),
+      sectionHead("People attribution", "Who proposed, commented, and decided"),
       intro,
       grid
     );
@@ -1693,7 +1693,7 @@
       orderSelect
     ]);
     root.replaceChildren(
-      sectionHead("Activity Explorer", "Every thread and comment, on a real timeline."),
+      sectionHead("Activity explorer", "Every thread and comment on a timeline"),
       controls, bar, list, moreWrap
     );
 
@@ -1804,6 +1804,8 @@
       el("span", { className: "quote-glyph", "aria-hidden": "true", text: "“" }),
       el("blockquote", { text: decision.quote }),
       el("figcaption", null, [
+        el("span", { className: "quote-verified" }, [icon("check"), "Quote verified"]),
+        el("span", { className: "quote-sep", text: "·" }),
         el("span", { className: "quote-author" }, [avatar(decision.author), el("strong", { text: decision.author })]),
         el("span", { className: "quote-sep", text: "·" }),
         el("span", { text: fmtDate(decision.date) }),
@@ -1917,7 +1919,7 @@
 
     const aside = el("aside", { className: "detail-aside" }, [
       el("section", { className: "panel ledger-card" }, [
-        el("span", { className: "kicker", text: "Evidence Ledger" }),
+        el("span", { className: "kicker", text: "Evidence ledger" }),
         el("h2", { text: "Primary source" }),
         el("p", { className: "panel-copy", text: "The exact GitHub comment or pull request description behind this record." }),
         sourceButton,
@@ -1948,7 +1950,7 @@
       ]),
       el("section", { className: "panel next-card" }, [
         el("span", { className: "kicker", text: "Put it to work" }),
-        el("h2", { text: "Test a related proposal." }),
+        el("h2", { text: "Test a related proposal" }),
         el("p", { className: "panel-copy", text: "PR Radar compares a new idea with the rejected options in this analysis and shows the evidence." }),
         linkButton("Open PR Radar", "/a/" + encodeURIComponent(analysisId) + "?tab=radar", "btn-secondary btn-block", "radar", { "data-link": true })
       ])

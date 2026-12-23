@@ -3,19 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#070b0a" />
+    <meta name="theme-color" content="#f4f1ea" />
     <meta
       name="description"
-      content="Cypher turns public GitHub discussions into evidence-backed decision intelligence. Paste a repository, run a blind local AI analysis, and explore what the project decided."
+      content="Cypher reads public GitHub threads with a local model and records each project decision with its exact quote, thread link, and sealed hash."
     />
     <title>Cypher · Decision intelligence for open source</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Plus+Jakarta+Sans:wght@400..800&family=Instrument+Serif:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="/static/styles.css" />
+    <link rel="stylesheet" href="/static/styles.css?v=2" />
   </head>
   <body>
     <a class="skip-link" href="#app">Skip to content</a>
@@ -32,9 +32,9 @@
         </a>
         <div class="topbar-right">
           <nav class="top-nav" aria-label="Main navigation">
-            <a href="/#analyze" data-link>ANALYZE</a>
-            <a href="/a/cpython-match" data-link>DEMO</a>
-            <a href="/#how" data-link>HOW IT WORKS</a>
+            <a href="/#analyze" data-link>Analyze</a>
+            <a href="/a/cpython-match" data-link>Demo</a>
+            <a href="/#how" data-link>How it works</a>
           </nav>
           <div class="auth-slot" id="auth-slot"></div>
           <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"></button>
@@ -48,9 +48,9 @@
         <button class="menu-close" id="menu-close" type="button" aria-label="Close menu"></button>
       </div>
       <nav class="mobile-nav" aria-label="Mobile navigation">
-        <a href="/#analyze" data-link>ANALYZE</a>
-        <a href="/a/cpython-match" data-link>DEMO</a>
-        <a href="/#how" data-link>HOW IT WORKS</a>
+        <a href="/#analyze" data-link>Analyze</a>
+        <a href="/a/cpython-match" data-link>Demo</a>
+        <a href="/#how" data-link>How it works</a>
       </nav>
       <div class="mobile-auth" id="mobile-auth"></div>
     </div>
@@ -69,6 +69,6 @@
       </div>
     </footer>
 
-    <script src="/static/app.js" defer></script>
+    <script src="/static/app.js?v=2" defer></script>
   </body>
 </html>
